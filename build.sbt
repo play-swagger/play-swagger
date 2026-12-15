@@ -84,7 +84,8 @@ lazy val sbtPlaySwagger = project.in(file("sbtPlugin"))
     publish / skip := false,
     Publish.coreSettings,
     addSbtPlugin("com.github.sbt" % "sbt-native-packager" % "1.13.0" % Provided),
-    addSbtPlugin("com.github.sbt" %% "sbt-web" % "1.5.8" % Provided)
+    addSbtPlugin("com.github.sbt" % "sbt-web" % "1.6.0-M4" % Provided),
+    addSbtPlugin("com.github.sbt" % "sbt2-compat" % "0.2.0")
   )
   .enablePlugins(BuildInfoPlugin, SbtPlugin)
   .settings(
@@ -94,22 +95,32 @@ lazy val sbtPlaySwagger = project.in(file("sbtPlugin"))
     description := "sbt plugin for play swagger spec generation",
     sbtPlugin := true,
     scalaVersion := scalaV,
+    crossScalaVersions := Seq(scalaV, "3.9.0"),
+    pluginCrossBuild / sbtVersion := {
+      scalaBinaryVersion.value match {
+        case "2.12" => "1.10.2"
+        case _ => "2.1.0"
+      }
+    },
     scriptedLaunchOpts := {
       scriptedLaunchOpts.value ++
-        Seq("-Xmx1024M", "-Dplugin.version=" + version.value)
+        Seq(
+          "-Xmx1024M",
+          "-Dplugin.version=" + version.value,
+          "-Dscripted.sbt2=" + (scalaBinaryVersion.value == "3")
+        )
     },
     scriptedBufferLog := false,
+    scriptedSbt := (pluginCrossBuild / sbtVersion).value,
+    scriptedDependencies := Def.task(()).dependsOn(publishLocal).value,
     semanticdbEnabled := true,
     semanticdbVersion := scalafixSemanticdb.revision,
-    scalacOptions ++=
-      (CrossVersion.partialVersion(scalaVersion.value) match {
-        case Some((2, 13)) => Seq("-Wunused")
-        case _ => Seq("-Xlint:unused")
-      }) ++ Seq(
-        "-deprecation",
-        "-feature",
-        "-Ypatmat-exhaust-depth",
-        "40",
-        "-P:semanticdb:synthetics:on"
-      )
+    scalacOptions ++= {
+      val common = Seq("-deprecation", "-feature")
+      CrossVersion.partialVersion(scalaVersion.value) match {
+        case Some((2, _)) => Seq("-Xlint:unused", "-Ypatmat-exhaust-depth", "40", "-P:semanticdb:synthetics:on") ++
+            common
+        case _ => Seq("-Wunused:all", "-Yretain-trees") ++ common
+      }
+    }
   )
