@@ -25,8 +25,7 @@ jobs:
       run:
         sbt scalafixEnable "scalafixAll --check"
     - name: Sbt Plugin tests
-      run:
-        sbt clean +playSwagger/publishLocal sbtPlaySwagger/scripted
+      run: sbt clean +playSwagger/publishLocal +sbtPlaySwagger/scripted
     - name: Core Lib tests
       run:
         sbt ';project playSwagger;clean;+test'

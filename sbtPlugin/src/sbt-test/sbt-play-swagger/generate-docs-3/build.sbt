@@ -1,7 +1,11 @@
 import spray.json._
 import DefaultJsonProtocol._
+import com.typesafe.sbt.packager.universal.UniversalPlugin.autoImport._
+import sbtcompat.PluginCompat._
 
 update / logLevel := sbt.Level.Warn
+
+cleanFiles ++= Seq(file("target/jar"), file("target/dist"))
 
 enablePlugins(PlayScala, SwaggerPlugin)
 
@@ -21,7 +25,7 @@ swaggerPlayJava := false
 
 val pathVal = System.getenv("PATH")
 
-TaskKey[Unit]("check") := {
+TaskKey[Unit]("check") := Def.uncached {
 
   def uniform(jsString: String): String = jsString.parseJson.prettyPrint
 
@@ -153,27 +157,29 @@ TaskKey[Unit]("check") := {
   }
 }
 
-TaskKey[Unit]("unzip1") := {
-  val from = new File(s"target/scala-${scalaVersion.value}/app_${scalaBinaryVersion.value}-${version.value}.jar")
+TaskKey[Unit]("unzip1") := Def.uncached {
+  implicit val conv: xsbti.FileConverter = fileConverter.value
+  val from = artifactPathToFile((Compile / packageBin).value)
   val to = new File("target/jar")
   println(s"from: $from")
   IO.unzip(from, to)
 }
 
-TaskKey[Unit]("unzip2") := {
-  val from = new File(s"target/universal/app-${version.value}.zip")
+TaskKey[Unit]("unzip2") := Def.uncached {
+  implicit val conv: xsbti.FileConverter = fileConverter.value
+  val from = artifactPathToFile((Universal / packageBin).value)
   val to = new File("target/dist")
   IO.unzip(from, to)
 }
 
-TaskKey[Unit]("unzip3") := {
+TaskKey[Unit]("unzip3") := Def.uncached {
   val from = new File(s"target/dist/app-${version.value}/lib/app.app-${version.value}-sans-externalized.jar")
   val to = new File("target/dist/jar")
   IO.unzip(from, to)
 }
 
-TaskKey[Unit]("unzip4") := {
-  val from = new File(s"target/universal/stage/lib/app.app-${version.value}-sans-externalized.jar")
+TaskKey[Unit]("unzip4") := Def.uncached {
+  val from = (Universal / stage).value / "lib" / s"app.app-${version.value}-sans-externalized.jar"
   val to = new File("target/jar")
   IO.unzip(from, to)
 }

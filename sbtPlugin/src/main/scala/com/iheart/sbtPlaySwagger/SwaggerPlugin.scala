@@ -3,9 +3,9 @@ package com.iheart.sbtPlaySwagger
 import com.typesafe.sbt.packager.archetypes.JavaAppPackaging
 import com.typesafe.sbt.packager.universal.UniversalPlugin.autoImport._
 import com.typesafe.sbt.web.Import._
-import sbt.Attributed._
 import sbt.Keys._
 import sbt.{AutoPlugin, _}
+import sbtcompat.PluginCompat._
 
 object SwaggerPlugin extends AutoPlugin {
   private lazy val SwaggerConfig: Configuration = config("play-swagger").hide
@@ -17,13 +17,12 @@ object SwaggerPlugin extends AutoPlugin {
 
   override def trigger = noTrigger
 
-  import autoImport.*
+  import autoImport._
 
   override def projectConfigurations: Seq[Configuration] = Seq(SwaggerConfig)
 
   override def projectSettings: Seq[Setting[?]] = Seq(
     ivyConfigurations += SwaggerConfig,
-    resolvers += Resolver.jcenterRepo,
     // todo: remove hardcoded org name using BuildInfo
     libraryDependencies += "io.github.play-swagger" %% "play-swagger" % playSwaggerVersion % SwaggerConfig,
     dependencyOverrides ++= {
@@ -48,7 +47,7 @@ object SwaggerPlugin extends AutoPlugin {
     swaggerOperationIdNamingFully := false,
     embedScaladoc := false,
     swaggerOptionAsNullable := true,
-    swagger := Def.task[File] {
+    swagger := Def.uncached {
       swaggerTarget.value.mkdirs()
       val file = swaggerTarget.value / swaggerFileName.value
       IO.delete(file)
@@ -65,17 +64,21 @@ object SwaggerPlugin extends AutoPlugin {
         swaggerOptionAsNullable.value.toString ::
         Nil
       val swaggerClasspath =
-        data((Runtime / fullClasspath).value) ++ update.value.select(configurationFilter(SwaggerConfig.name))
-      runner.value.run(
+        SwaggerRunner.classpath.value ++ update.value.select(configurationFilter(SwaggerConfig.name))
+      SwaggerRunner.run(
+        runner.value,
         "com.iheart.playSwagger.SwaggerSpecRunner",
         swaggerClasspath,
         args,
         streams.value.log
-      ).failed foreach (sys error _.getMessage)
+      )
       file
-    }.value,
+    },
     Assets / unmanagedResourceDirectories += swaggerTarget.value,
-    Compile / packageBin / mappings += swagger.value -> s"public/${swaggerFileName.value}", // include it in the unmanagedResourceDirectories in Assets doesn't automatically include it package
+    Compile / packageBin / mappings += {
+      implicit val conv: xsbti.FileConverter = fileConverter.value
+      toFileRef(swagger.value) -> s"public/${swaggerFileName.value}"
+    },
     Universal / packageBin := (Universal / packageBin).dependsOn(swagger).value,
     run := (Compile / run).dependsOn(swagger).evaluated,
     stage := stage.dependsOn(swagger).value
