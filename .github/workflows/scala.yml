@@ -28,10 +28,10 @@ jobs:
         sbt scalafixEnable "scalafixAll --check"
     - name: Sbt Plugin tests
       run:
-        sbt clean +playSwagger/publishLocal sbtPlaySwagger/scripted
+        sbt clean +playSwagger/publishLocal +sbtPlaySwagger/scripted
     - name: Core Lib tests
       run:
-        sbt ';project playSwagger;clean;+test'
+        sbt ';project playSwagger;clean;+testFull'
     - name: Example compile and test
       run:
         sbt publishForExample && cd example && sbt clean scalafmtSbtCheck scalafmtCheckAll scalafixEnable "scalafixAll --check" test

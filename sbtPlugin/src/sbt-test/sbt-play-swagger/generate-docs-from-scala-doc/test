@@ -17,6 +17,7 @@ $ exists target/dist/jar/public/swagger.json
 
 
 > clean
+$ delete target/jar
 > stage
 
 $ absent target/jar/public/swagger.json

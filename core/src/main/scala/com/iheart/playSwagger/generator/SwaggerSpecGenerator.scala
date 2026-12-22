@@ -168,7 +168,7 @@ final case class SwaggerSpecGenerator(
                 // 他の Routes ファイルへの参照がある場合
                 case (Success(routesData), Include(prefix, router)) =>
                   val referenceFile = router.replace(".Routes", ".routes")
-                  val isIncludedRoutesFile = cl.getResource(referenceFile) != null
+                  val isIncludedRoutesFile = ResourceReader.find(referenceFile).isDefined
                   if (!isIncludedRoutesFile) {
                     Success(routesData)
                   } else {
@@ -287,7 +287,7 @@ final case class SwaggerSpecGenerator(
       .map(_.as[JsObject])
 
   private[playSwagger] def readCfgFile[T](name: String)(implicit fjs: Reads[T]): Option[T] = {
-    Option(cl.getResource(name)).map { url =>
+    ResourceReader.find(name).map { url =>
       val st = url.openStream()
       try {
         val ext = url.getFile.split("\\.").last

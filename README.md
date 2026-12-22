@@ -98,6 +98,9 @@ addSbtPlugin("io.github.play-swagger" % "sbt-play-swagger" % "2.0.0")
 addSbtPlugin("io.github.play-swagger" % "sbt-play-swagger" % "3.0.0")
 ```
 
+The plugin is published for both sbt 1 and sbt 2. With sbt 2 you need Play 3.1, which is the first version to support it
+(only available as milestone releases so far).
+
 Then enable it for your Play app - in build.sbt add `SwaggerPlugin` to the root project like
 ```Scala
 lazy val root = (project in file(".")).enablePlugins(PlayScala, SwaggerPlugin) //enable plugin
